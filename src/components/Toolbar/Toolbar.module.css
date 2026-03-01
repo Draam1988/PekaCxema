@@ -57,6 +57,25 @@
   margin: 0 0 6px 0;
 }
 
+/* ─── Format select ───────────────────────────────────────────────────────── */
+
+.formatSelect {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.formatSelect:focus {
+  outline: none;
+  border-color: #475569;
+}
+
 /* ─── Tool buttons ────────────────────────────────────────────────────────── */
 
 .toolGroup {

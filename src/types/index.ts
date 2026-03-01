@@ -18,6 +18,13 @@ export type ElementType =
   | 'safety_boat'      // Страховка судно
   | 'start_eddy'       // Стартовая чалка
   | 'finish_eddy'      // Финишная чалка
+  // Трасса
+  | 'buoy_1'           // Буй №1
+  | 'buoy_2'           // Буй №2
+  | 'buoy_3'           // Буй №3
+  | 'buoy_4'           // Буй №4
+  | 'gate_red'         // Ворота красные
+  | 'gate_green'       // Ворота зелёные
 
 export type ArrowColor =
   | 'blue'    // Основная трасса
@@ -34,6 +41,13 @@ export type ToolMode =
   | 'select'
   | 'arrow'
   | 'shoreline'
+
+export type PageFormat =
+  | 'a4-landscape'  // A4 альбомная
+  | 'a4-portrait'   // A4 книжная
+  | 'a5-landscape'  // A5 альбомная
+  | 'square'        // 1:1 квадрат
+  | 'free'          // Произвольный
 
 // ─── Базовый интерфейс элемента канваса ──────────────────────────────────────
 
@@ -75,6 +89,7 @@ export interface AppState {
   activeTool: ToolMode
   activeArrowColor: ArrowColor
   activeShorelineType: ShorelineType
+  activeFormat: PageFormat
   // Состояние канваса
   stageScale: number
   stageX: number
@@ -86,7 +101,14 @@ export interface AppState {
 export interface SymbolMeta {
   type: ElementType
   label: string
-  group: 'danger' | 'tactic'
+  group: 'danger' | 'tactic' | 'course'
+}
+
+export interface PageFormatMeta {
+  format: PageFormat
+  label: string
+  width: number   // px при 96 DPI (0 = произвольный)
+  height: number  // px при 96 DPI (0 = произвольный)
 }
 
 export interface ArrowColorMeta {

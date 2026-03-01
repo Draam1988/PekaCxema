@@ -1,5 +1,5 @@
-import type { AppState, ArrowColor, ElementType, ShorelineType, ToolMode } from '@/types'
-import { ARROW_COLORS, DANGER_SYMBOLS, SHORELINE_TYPES, TACTIC_SYMBOLS } from '@/constants'
+import type { AppState, ArrowColor, ElementType, PageFormat, ShorelineType, ToolMode } from '@/types'
+import { ARROW_COLORS, COURSE_SYMBOLS, DANGER_SYMBOLS, PAGE_FORMATS, SHORELINE_TYPES, TACTIC_SYMBOLS } from '@/constants'
 import { SymbolIcon } from '@/assets/icons/SymbolIcon'
 import styles from './Toolbar.module.css'
 
@@ -43,10 +43,11 @@ function handleDragStart(e: React.DragEvent<HTMLDivElement>, type: ElementType) 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 interface Props {
-  state: Pick<AppState, 'activeTool' | 'activeArrowColor' | 'activeShorelineType'>
+  state: Pick<AppState, 'activeTool' | 'activeArrowColor' | 'activeShorelineType' | 'activeFormat'>
   onSetTool: (tool: ToolMode) => void
   onSetArrowColor: (color: ArrowColor) => void
   onSetShorelineType: (type: ShorelineType) => void
+  onSetFormat: (format: PageFormat) => void
   onExportPng: () => void
   onExportPdf: () => void
 }
@@ -58,6 +59,7 @@ export function Toolbar({
   onSetTool,
   onSetArrowColor,
   onSetShorelineType,
+  onSetFormat,
   onExportPng,
   onExportPdf,
 }: Props) {
@@ -75,6 +77,20 @@ export function Toolbar({
 
       {/* Scrollable content */}
       <div className={styles.content}>
+
+        {/* ── Формат листа ── */}
+        <section className={styles.section}>
+          <h3 className={styles.sectionTitle}>Формат листа</h3>
+          <select
+            className={styles.formatSelect}
+            value={state.activeFormat}
+            onChange={e => onSetFormat(e.target.value as PageFormat)}
+          >
+            {PAGE_FORMATS.map(({ format, label }) => (
+              <option key={format} value={format}>{label}</option>
+            ))}
+          </select>
+        </section>
 
         {/* ── Инструменты ── */}
         <section className={styles.section}>
@@ -161,6 +177,27 @@ export function Toolbar({
           <h3 className={styles.sectionTitle}>Тактика</h3>
           <div className={styles.symbolGrid}>
             {TACTIC_SYMBOLS.map(sym => (
+              <div
+                key={sym.type}
+                className={styles.symbolItem}
+                draggable
+                onDragStart={e => handleDragStart(e, sym.type)}
+                title={sym.label}
+              >
+                <div className={styles.symbolIcon}>
+                  <SymbolIcon type={sym.type} size={28} />
+                </div>
+                <span className={styles.symbolLabel}>{sym.label}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* ── Трасса ── */}
+        <section className={styles.section}>
+          <h3 className={styles.sectionTitle}>Трасса</h3>
+          <div className={styles.symbolGrid}>
+            {COURSE_SYMBOLS.map(sym => (
               <div
                 key={sym.type}
                 className={styles.symbolItem}

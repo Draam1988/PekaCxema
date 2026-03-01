@@ -210,6 +210,60 @@ export function SymbolIcon({ type, size = 40 }: Props) {
         </svg>
       )
 
+    // ── ТРАССА ───────────────────────────────────────────────────────────────
+
+    case 'buoy_1': // Буй №1 — красный круг с цифрой 1
+      return (
+        <svg {...base}>
+          <circle cx="20" cy="20" r="16" fill={RED} />
+          <text x="20" y="27" textAnchor="middle" fill="white"
+            fontSize="20" fontWeight="bold" fontFamily="sans-serif">1</text>
+        </svg>
+      )
+
+    case 'buoy_2': // Буй №2 — красный круг с цифрой 2
+      return (
+        <svg {...base}>
+          <circle cx="20" cy="20" r="16" fill={RED} />
+          <text x="20" y="27" textAnchor="middle" fill="white"
+            fontSize="20" fontWeight="bold" fontFamily="sans-serif">2</text>
+        </svg>
+      )
+
+    case 'buoy_3': // Буй №3 — красный круг с цифрой 3
+      return (
+        <svg {...base}>
+          <circle cx="20" cy="20" r="16" fill={RED} />
+          <text x="20" y="27" textAnchor="middle" fill="white"
+            fontSize="20" fontWeight="bold" fontFamily="sans-serif">3</text>
+        </svg>
+      )
+
+    case 'buoy_4': // Буй №4 — красный круг с цифрой 4
+      return (
+        <svg {...base}>
+          <circle cx="20" cy="20" r="16" fill={RED} />
+          <text x="20" y="27" textAnchor="middle" fill="white"
+            fontSize="20" fontWeight="bold" fontFamily="sans-serif">4</text>
+        </svg>
+      )
+
+    case 'gate_red': // Ворота красные — две красные точки
+      return (
+        <svg {...base}>
+          <circle cx="9" cy="20" r="6" fill={RED} />
+          <circle cx="31" cy="20" r="6" fill={RED} />
+        </svg>
+      )
+
+    case 'gate_green': // Ворота зелёные — две зелёные точки
+      return (
+        <svg {...base}>
+          <circle cx="9" cy="20" r="6" fill="#2d7a3a" />
+          <circle cx="31" cy="20" r="6" fill="#2d7a3a" />
+        </svg>
+      )
+
     default: {
       const exhaustiveCheck: never = type
       throw new Error(`No icon for symbol type: ${exhaustiveCheck}`)

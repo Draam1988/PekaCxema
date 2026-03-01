@@ -10,6 +10,7 @@ function App() {
     setTool,
     setArrowColor,
     setShorelineType,
+    setFormat,
     deleteSelected,
   } = useAppState()
 
@@ -40,10 +41,11 @@ function App() {
         onSetTool={setTool}
         onSetArrowColor={setArrowColor}
         onSetShorelineType={setShorelineType}
+        onSetFormat={setFormat}
         onExportPng={handleExportPng}
         onExportPdf={handleExportPdf}
       />
-      <CanvasPlaceholder />
+      <CanvasPlaceholder activeFormat={state.activeFormat} />
     </div>
   )
 }

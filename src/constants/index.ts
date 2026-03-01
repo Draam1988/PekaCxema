@@ -1,6 +1,8 @@
 import type {
   ArrowColor,
   ArrowColorMeta,
+  PageFormat,
+  PageFormatMeta,
   ShorelineType,
   ShorelineTypeMeta,
   SymbolMeta,
@@ -26,10 +28,18 @@ export const SYMBOL_LIBRARY: SymbolMeta[] = [
   { type: 'safety_boat',  label: 'Страховка судно',          group: 'tactic' },
   { type: 'start_eddy',   label: 'Стартовая чалка',         group: 'tactic' },
   { type: 'finish_eddy',  label: 'Финишная чалка',          group: 'tactic' },
+  // Трасса
+  { type: 'buoy_1',       label: 'Буй №1',                  group: 'course' },
+  { type: 'buoy_2',       label: 'Буй №2',                  group: 'course' },
+  { type: 'buoy_3',       label: 'Буй №3',                  group: 'course' },
+  { type: 'buoy_4',       label: 'Буй №4',                  group: 'course' },
+  { type: 'gate_red',     label: 'Ворота красные',           group: 'course' },
+  { type: 'gate_green',   label: 'Ворота зелёные',          group: 'course' },
 ]
 
 export const DANGER_SYMBOLS = SYMBOL_LIBRARY.filter(s => s.group === 'danger')
 export const TACTIC_SYMBOLS = SYMBOL_LIBRARY.filter(s => s.group === 'tactic')
+export const COURSE_SYMBOLS = SYMBOL_LIBRARY.filter(s => s.group === 'course')
 
 // ─── Цвета стрелок ────────────────────────────────────────────────────────────
 
@@ -90,6 +100,18 @@ export const ARROW_DEFAULTS = {
   pointerWidth: 10,
   hitStrokeWidth: 12,  // Расширенная зона клика
 } as const
+
+// ─── Форматы листа ───────────────────────────────────────────────────────────
+
+export const PAGE_FORMATS: PageFormatMeta[] = [
+  { format: 'a4-landscape', label: 'A4 альбомная',  width: 1123, height: 794  },
+  { format: 'a4-portrait',  label: 'A4 книжная',    width: 794,  height: 1123 },
+  { format: 'a5-landscape', label: 'A5 альбомная',  width: 794,  height: 559  },
+  { format: 'square',       label: '1:1 квадрат',   width: 800,  height: 800  },
+  { format: 'free',         label: 'Произвольный',  width: 0,    height: 0    },
+] satisfies PageFormatMeta[]
+
+export const PAGE_FORMAT_DEFAULT: PageFormat = 'a4-landscape'
 
 export const SHORELINE_DEFAULTS = {
   strokeWidth: 3,

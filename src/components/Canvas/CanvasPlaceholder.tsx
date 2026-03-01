@@ -1,14 +1,21 @@
+import type { PageFormat } from '@/types'
+import { PAGE_FORMATS } from '@/constants'
 import styles from './CanvasPlaceholder.module.css'
 
 interface Props {
+  activeFormat: PageFormat
   onDrop?: (e: React.DragEvent<HTMLDivElement>) => void
 }
 
-export function CanvasPlaceholder({ onDrop }: Props) {
+export function CanvasPlaceholder({ activeFormat, onDrop }: Props) {
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault()
     e.dataTransfer.dropEffect = 'copy'
   }
+
+  const formatInfo = activeFormat !== 'free'
+    ? PAGE_FORMATS.find(f => f.format === activeFormat)
+    : null
 
   return (
     <div
@@ -16,6 +23,12 @@ export function CanvasPlaceholder({ onDrop }: Props) {
       onDragOver={handleDragOver}
       onDrop={onDrop}
     >
+      {formatInfo && (
+        <div
+          className={styles.artboard}
+          style={{ aspectRatio: `${formatInfo.width} / ${formatInfo.height}` }}
+        />
+      )}
       <div className={styles.hint}>
         <svg width="48" height="48" viewBox="0 0 48 48" fill="none" opacity="0.4">
           <path d="M6 30 Q14 14 24 24 Q34 34 42 14"
