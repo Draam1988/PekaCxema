@@ -148,7 +148,7 @@ export function Toolbar({
                 title={sym.label}
               >
                 <div className={styles.symbolIcon}>
-                  <SymbolIcon type={sym.type} size={32} />
+                  <SymbolIcon type={sym.type} size={28} />
                 </div>
                 <span className={styles.symbolLabel}>{sym.label}</span>
               </div>
@@ -169,7 +169,7 @@ export function Toolbar({
                 title={sym.label}
               >
                 <div className={styles.symbolIcon}>
-                  <SymbolIcon type={sym.type} size={32} />
+                  <SymbolIcon type={sym.type} size={28} />
                 </div>
                 <span className={styles.symbolLabel}>{sym.label}</span>
               </div>

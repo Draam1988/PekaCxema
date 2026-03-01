@@ -92,19 +92,20 @@
   color: white !important;
 }
 
-/* ─── Symbol grid ─────────────────────────────────────────────────────────── */
+/* ─── Symbol list (вертикальный список) ───────────────────────────────────── */
 
 .symbolGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .symbolItem {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  padding: 6px 3px;
+  gap: 8px;
+  padding: 5px 6px;
   border-radius: 6px;
   cursor: grab;
   transition: background 0.15s;
@@ -121,27 +122,25 @@
 }
 
 .symbolIcon {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .symbolLabel {
-  font-size: 9px;
-  color: #64748b;
-  text-align: center;
-  line-height: 1.2;
-  margin-top: 2px;
+  font-size: 11px;
+  color: #94a3b8;
+  line-height: 1.3;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 100%;
 }
 
 .symbolItem:hover .symbolLabel {
-  color: #94a3b8;
+  color: #e2e8f0;
 }
 
 /* ─── Arrow color buttons ─────────────────────────────────────────────────── */
@@ -268,7 +267,5 @@
     flex-direction: column;
   }
 
-  .symbolGrid {
-    grid-template-columns: repeat(5, 1fr);
-  }
+  /* символы — вертикальный список, на мобильном без изменений */
 }
