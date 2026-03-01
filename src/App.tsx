@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useAppState } from '@/store/useAppState'
 import { Toolbar } from '@/components/Toolbar/Toolbar'
-import { CanvasPlaceholder } from '@/components/Canvas/CanvasPlaceholder'
+import { CanvasEditor } from '@/components/Canvas/CanvasEditor'
 import styles from './App.module.css'
 
 function App() {
@@ -11,6 +11,10 @@ function App() {
     setArrowColor,
     setShorelineType,
     setFormat,
+    addElement,
+    updateElement,
+    selectElement,
+    setStageTransform,
     deleteSelected,
   } = useAppState()
 
@@ -45,7 +49,13 @@ function App() {
         onExportPng={handleExportPng}
         onExportPdf={handleExportPdf}
       />
-      <CanvasPlaceholder activeFormat={state.activeFormat} />
+      <CanvasEditor
+        state={state}
+        onAddElement={addElement}
+        onUpdateElement={updateElement}
+        onSelectElement={selectElement}
+        onSetStageTransform={setStageTransform}
+      />
     </div>
   )
 }

@@ -1,0 +1,6 @@
+.wrapper {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  background: #b8c6d4;
+}
