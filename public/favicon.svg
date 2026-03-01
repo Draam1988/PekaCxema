@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Волна реки -->
+  <path d="M4 36 Q16 24 28 36 Q40 48 52 36 Q58 30 60 28" stroke="#1a3a5c" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <!-- Стрелка-траектория -->
+  <path d="M12 48 Q28 20 48 16" stroke="#2563eb" stroke-width="3" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L6,3 z" fill="#2563eb"/>
+    </marker>
+  </defs>
+  <!-- Камень -->
+  <ellipse cx="32" cy="38" rx="7" ry="5" fill="#6b7280" stroke="#374151" stroke-width="1.5"/>
+</svg>
