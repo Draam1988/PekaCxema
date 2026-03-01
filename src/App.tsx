@@ -1,11 +1,49 @@
+import { useEffect, useRef } from 'react'
+import { useAppState } from '@/store/useAppState'
+import { Toolbar } from '@/components/Toolbar/Toolbar'
+import { CanvasPlaceholder } from '@/components/Canvas/CanvasPlaceholder'
+import styles from './App.module.css'
+
 function App() {
+  const {
+    state,
+    setTool,
+    setArrowColor,
+    setShorelineType,
+    deleteSelected,
+  } = useAppState()
+
+  // Стабильная ссылка на deleteSelected для keyboard-хендлера
+  const deleteSelectedRef = useRef(deleteSelected)
+  deleteSelectedRef.current = deleteSelected
+
+  // Delete/Backspace удаляет выбранный элемент
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return
+      if (e.target instanceof HTMLInputElement) return
+      if (e.target instanceof HTMLTextAreaElement) return
+      deleteSelectedRef.current()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
+
+  // Заглушки экспорта — будут реализованы в Этапе 7
+  const handleExportPng = () => alert('Экспорт PNG: будет реализован в Этапе 7')
+  const handleExportPdf = () => alert('Экспорт PDF: будет реализован в Этапе 7')
+
   return (
-    <div style={{ display: 'flex', height: '100vh', alignItems: 'center', justifyContent: 'center', fontFamily: 'sans-serif' }}>
-      <div style={{ textAlign: 'center' }}>
-        <h1 style={{ fontSize: '2rem', color: '#1a3a5c' }}>РекаСхема</h1>
-        <p style={{ color: '#666' }}>Редактор лоций для водных туристов</p>
-        <p style={{ color: '#999', fontSize: '0.875rem' }}>Этап 1: инфраструктура готова ✓</p>
-      </div>
+    <div className={styles.app}>
+      <Toolbar
+        state={state}
+        onSetTool={setTool}
+        onSetArrowColor={setArrowColor}
+        onSetShorelineType={setShorelineType}
+        onExportPng={handleExportPng}
+        onExportPdf={handleExportPdf}
+      />
+      <CanvasPlaceholder />
     </div>
   )
 }
