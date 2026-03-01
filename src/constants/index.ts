@@ -16,6 +16,9 @@ export const SYMBOL_LIBRARY: SymbolMeta[] = [
   { type: 'wave',        label: 'Вал',               group: 'danger' },
   { type: 'drop',        label: 'Слив',              group: 'danger' },
   { type: 'pillar',      label: 'Прижим',            group: 'danger' },
+  { type: 'logjam',      label: 'Завал',             group: 'danger' },
+  { type: 'riffle',      label: 'Шивера',            group: 'danger' },
+  { type: 'shoal',       label: 'Мель',              group: 'danger' },
   // Тактика
   { type: 'eddy',         label: 'Улово',                    group: 'tactic' },
   { type: 'scout_point',  label: 'Точка осмотра',            group: 'tactic' },

@@ -8,6 +8,9 @@ export type ElementType =
   | 'wave'             // Вал
   | 'drop'             // Слив
   | 'pillar'           // Прижим
+  | 'logjam'           // Завал
+  | 'riffle'           // Шивера
+  | 'shoal'            // Мель
   // Тактика
   | 'eddy'             // Улово
   | 'scout_point'      // Точка осмотра
