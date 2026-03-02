@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from 'react'
+import { useRef, useEffect, useState, forwardRef, useImperativeHandle } from 'react'
 import { Stage, Layer, Rect, Transformer, Line } from 'react-konva'
 import type Konva from 'konva'
 import type {
@@ -8,10 +8,18 @@ import type {
 import {
   ARROW_COLOR_HEX, PAGE_FORMATS, SHORELINE_COLOR, STAGE_DEFAULTS,
 } from '@/constants'
+import { downloadPng, downloadPdf } from '@/utils/exportCanvas'
 import { SymbolNode }    from './SymbolNode'
 import { ArrowNode }     from './ArrowNode'
 import { ShorelineNode } from './ShorelineNode'
 import styles from './CanvasEditor.module.css'
+
+// ─── Public handle (export API exposed to parent via ref) ─────────────────────
+
+export interface CanvasEditorHandle {
+  exportPng: () => void
+  exportPdf: () => Promise<void>
+}
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -45,19 +53,25 @@ const MIN_DRAW_DIST = 8
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export function CanvasEditor({
+export const CanvasEditor = forwardRef<CanvasEditorHandle, Props>(function CanvasEditor({
   state,
   onAddElement,
   onUpdateElement,
   onSelectElement,
   onSetStageTransform,
-}: Props) {
+}: Props, ref) {
   const containerRef    = useRef<HTMLDivElement>(null)
   const stageRef        = useRef<Konva.Stage>(null)
   const trRef           = useRef<Konva.Transformer>(null)
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 })
   const initialCentered = useRef(false)
   const [drawing, setDrawing] = useState<DrawState | null>(null)
+
+  // Expose export methods to parent via ref
+  useImperativeHandle(ref, () => ({
+    exportPng: () => { if (stageRef.current) downloadPng(stageRef.current, state) },
+    exportPdf: () => stageRef.current ? downloadPdf(stageRef.current, state) : Promise.resolve(),
+  }), [state])
 
   // Refs that are always current — used inside window-level event callbacks
   const drawingRef          = useRef<DrawState | null>(null)
@@ -458,4 +472,4 @@ export function CanvasEditor({
       </div>
     </div>
   )
-}
+})

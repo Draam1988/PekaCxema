@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useAppState } from '@/store/useAppState'
 import { Toolbar } from '@/components/Toolbar/Toolbar'
-import { CanvasEditor } from '@/components/Canvas/CanvasEditor'
+import { CanvasEditor, type CanvasEditorHandle } from '@/components/Canvas/CanvasEditor'
 import styles from './App.module.css'
 
 function App() {
@@ -19,6 +19,8 @@ function App() {
     clearAll,
   } = useAppState()
 
+  const canvasRef = useRef<CanvasEditorHandle>(null)
+
   // Стабильная ссылка на deleteSelected для keyboard-хендлера
   const deleteSelectedRef = useRef(deleteSelected)
   deleteSelectedRef.current = deleteSelected
@@ -35,9 +37,8 @@ function App() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
-  // Заглушки экспорта — будут реализованы в Этапе 7
-  const handleExportPng = () => alert('Экспорт PNG: будет реализован в Этапе 7')
-  const handleExportPdf = () => alert('Экспорт PDF: будет реализован в Этапе 7')
+  const handleExportPng = () => canvasRef.current?.exportPng()
+  const handleExportPdf = () => canvasRef.current?.exportPdf()
 
   return (
     <div className={styles.app}>
@@ -52,6 +53,7 @@ function App() {
         onExportPdf={handleExportPdf}
       />
       <CanvasEditor
+        ref={canvasRef}
         state={state}
         onAddElement={addElement}
         onUpdateElement={updateElement}
