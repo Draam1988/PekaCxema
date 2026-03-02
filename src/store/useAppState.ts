@@ -1,5 +1,6 @@
 import { useReducer } from 'react'
 import type { AppState, CanvasElement, ToolMode, ArrowColor, ShorelineType, PageFormat } from '@/types'
+import type { SchemaFile } from '@/utils/schemaFile'
 import { STAGE_DEFAULTS, PAGE_FORMAT_DEFAULT } from '@/constants'
 
 // ─── Actions ─────────────────────────────────────────────────────────────────
@@ -16,6 +17,7 @@ type Action =
   | { type: 'SET_SHORELINE_TYPE'; payload: ShorelineType }
   | { type: 'SET_STAGE_TRANSFORM'; payload: { scale: number; x: number; y: number } }
   | { type: 'SET_FORMAT'; payload: PageFormat }
+  | { type: 'LOAD_SCHEMA'; payload: SchemaFile }
 
 // ─── Initial state ────────────────────────────────────────────────────────────
 
@@ -86,6 +88,14 @@ function reducer(state: AppState, action: Action): AppState {
 
     case 'SET_FORMAT':
       return { ...state, activeFormat: action.payload }
+
+    case 'LOAD_SCHEMA':
+      return {
+        ...state,
+        elements:    action.payload.elements,
+        activeFormat: action.payload.format,
+        selectedId:  null,
+      }
   }
 }
 
@@ -107,6 +117,7 @@ export function useAppState() {
     setStageTransform:(scale: number, x: number, y: number)     => dispatch({ type: 'SET_STAGE_TRANSFORM',payload: { scale, x, y } }),
     setFormat:        (format: PageFormat)                       => dispatch({ type: 'SET_FORMAT',          payload: format }),
     clearAll:         ()                                         => dispatch({ type: 'CLEAR_ALL' }),
+    loadSchema:       (schema: SchemaFile)                       => dispatch({ type: 'LOAD_SCHEMA', payload: schema }),
   }
 }
 

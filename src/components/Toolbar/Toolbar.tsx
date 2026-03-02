@@ -65,6 +65,8 @@ interface Props {
   onSetShorelineType: (type: ShorelineType) => void
   onSetFormat: (format: PageFormat) => void
   onClearAll: () => void
+  onSaveSchema: () => void
+  onOpenSchema: () => void
   onExportPng: () => void
   onExportPdf: () => void
 }
@@ -78,6 +80,8 @@ export function Toolbar({
   onSetShorelineType,
   onSetFormat,
   onClearAll,
+  onSaveSchema,
+  onOpenSchema,
   onExportPng,
   onExportPdf,
 }: Props) {
@@ -252,12 +256,20 @@ export function Toolbar({
 
       {/* Footer — действия */}
       <div className={`${styles.footer} ${isOpen ? '' : styles.panelHidden}`}>
+        <button className={styles.schemaBtn} onClick={onSaveSchema}>
+          Сохранить схему
+        </button>
+        <button className={styles.schemaBtn} onClick={onOpenSchema}>
+          Открыть схему
+        </button>
+        <div className={styles.footerDivider} />
         <button className={styles.exportBtn} onClick={onExportPng}>
           Экспорт PNG
         </button>
         <button className={styles.exportBtn} onClick={onExportPdf}>
           Экспорт PDF
         </button>
+        <div className={styles.footerDivider} />
         <button
           className={styles.clearBtn}
           onClick={() => {
