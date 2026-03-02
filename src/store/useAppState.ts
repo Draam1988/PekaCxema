@@ -8,6 +8,7 @@ type Action =
   | { type: 'ADD_ELEMENT'; payload: CanvasElement }
   | { type: 'DELETE_ELEMENT'; payload: string }
   | { type: 'DELETE_SELECTED' }
+  | { type: 'CLEAR_ALL' }
   | { type: 'SELECT_ELEMENT'; payload: string | null }
   | { type: 'UPDATE_ELEMENT'; payload: CanvasElement }
   | { type: 'SET_TOOL'; payload: ToolMode }
@@ -51,6 +52,9 @@ function reducer(state: AppState, action: Action): AppState {
         elements: state.elements.filter(el => el.id !== state.selectedId),
         selectedId: null,
       }
+
+    case 'CLEAR_ALL':
+      return { ...state, elements: [], selectedId: null }
 
     case 'SELECT_ELEMENT':
       return { ...state, selectedId: action.payload }
@@ -102,6 +106,7 @@ export function useAppState() {
     setShorelineType:(type: ShorelineType)                       => dispatch({ type: 'SET_SHORELINE_TYPE',payload: type }),
     setStageTransform:(scale: number, x: number, y: number)     => dispatch({ type: 'SET_STAGE_TRANSFORM',payload: { scale, x, y } }),
     setFormat:        (format: PageFormat)                       => dispatch({ type: 'SET_FORMAT',          payload: format }),
+    clearAll:         ()                                         => dispatch({ type: 'CLEAR_ALL' }),
   }
 }
 

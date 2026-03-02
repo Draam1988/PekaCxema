@@ -16,6 +16,7 @@ function App() {
     selectElement,
     setStageTransform,
     deleteSelected,
+    clearAll,
   } = useAppState()
 
   // Стабильная ссылка на deleteSelected для keyboard-хендлера
@@ -46,6 +47,7 @@ function App() {
         onSetArrowColor={setArrowColor}
         onSetShorelineType={setShorelineType}
         onSetFormat={setFormat}
+        onClearAll={clearAll}
         onExportPng={handleExportPng}
         onExportPdf={handleExportPdf}
       />

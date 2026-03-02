@@ -49,6 +49,7 @@ interface Props {
   onSetArrowColor: (color: ArrowColor) => void
   onSetShorelineType: (type: ShorelineType) => void
   onSetFormat: (format: PageFormat) => void
+  onClearAll: () => void
   onExportPng: () => void
   onExportPdf: () => void
 }
@@ -61,6 +62,7 @@ export function Toolbar({
   onSetArrowColor,
   onSetShorelineType,
   onSetFormat,
+  onClearAll,
   onExportPng,
   onExportPdf,
 }: Props) {
@@ -217,13 +219,21 @@ export function Toolbar({
 
       </div>{/* end .content */}
 
-      {/* Footer — экспорт */}
+      {/* Footer — действия */}
       <div className={styles.footer}>
         <button className={styles.exportBtn} onClick={onExportPng}>
           Экспорт PNG
         </button>
         <button className={styles.exportBtn} onClick={onExportPdf}>
           Экспорт PDF
+        </button>
+        <button
+          className={styles.clearBtn}
+          onClick={() => {
+            if (window.confirm('Очистить канвас? Все элементы будут удалены.')) onClearAll()
+          }}
+        >
+          Очистить канвас
         </button>
       </div>
 
