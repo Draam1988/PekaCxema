@@ -53,6 +53,7 @@ export function SymbolNode({ element, activeTool, onSelect, onUpdate }: Props) {
       rotation={element.rotation}
       scaleX={element.scale}
       scaleY={element.scale}
+      listening={activeTool === 'select'}
       draggable={activeTool === 'select'}
       onClick={handleClick}
       onTap={handleTap}
