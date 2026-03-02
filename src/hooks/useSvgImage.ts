@@ -1,7 +1,6 @@
-import { useState, useEffect, createElement } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
+import { useState, useEffect } from 'react'
 import type { ElementType } from '@/types'
-import { SymbolIcon } from '@/assets/icons/SymbolIcon'
+import { getSymbolSvg } from '@/utils/getSymbolSvg'
 
 // Кэш: не создаём лишние Image-объекты при повторных рендерах
 const cache = new Map<string, HTMLImageElement>()
@@ -18,11 +17,11 @@ export function useSvgImage(type: ElementType, size: number): HTMLImageElement |
 
     let blobUrl = ''
     try {
-      const markup = renderToStaticMarkup(createElement(SymbolIcon, { type, size }))
-      const blob   = new Blob([markup], { type: 'image/svg+xml' })
-      blobUrl      = URL.createObjectURL(blob)
+      const svgMarkup = getSymbolSvg(type, size)
+      const blob      = new Blob([svgMarkup], { type: 'image/svg+xml' })
+      blobUrl         = URL.createObjectURL(blob)
     } catch (err) {
-      console.error('[useSvgImage] SVG serialization failed for', type, err)
+      console.error('[useSvgImage] SVG generation failed for', type, err)
       return
     }
 
