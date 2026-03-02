@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import type { AppState, ArrowColor, ElementType, PageFormat, ShorelineType, ToolMode } from '@/types'
 import { ARROW_COLORS, COURSE_SYMBOLS, DANGER_SYMBOLS, PAGE_FORMATS, SHORELINE_TYPES, TACTIC_SYMBOLS } from '@/constants'
 import { SymbolIcon } from '@/assets/icons/SymbolIcon'
@@ -29,6 +30,20 @@ function ShorelineToolIcon() {
       <path d="M1 7 L4 4 L7 7 L10 4 L13 7 L16 4"
         stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       <line x1="1" y1="11" x2="15" y2="11" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  )
+}
+
+function ChevronIcon({ up }: { up: boolean }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+      <path
+        d={up ? 'M2 9 L7 4 L12 9' : 'M2 5 L7 10 L12 5'}
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   )
 }
@@ -66,20 +81,36 @@ export function Toolbar({
   onExportPng,
   onExportPdf,
 }: Props) {
+  // На мобильных стартуем свёрнутыми, на десктопе — развёрнутыми
+  const [isOpen, setIsOpen] = useState(true)
+  useEffect(() => {
+    if (window.matchMedia('(max-width: 768px)').matches) setIsOpen(false)
+  }, [])
+
   return (
     <aside className={styles.sidebar}>
 
-      {/* Header */}
-      <div className={styles.header}>
+      {/* Header — на мобильных весь кликабелен для переключения */}
+      <div
+        className={styles.header}
+        onClick={() => {
+          if (window.matchMedia('(max-width: 768px)').matches) setIsOpen(v => !v)
+        }}
+        style={{ cursor: undefined }}  /* курсор ставим через CSS */
+      >
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
           <path d="M2 12 Q6 5 12 12 Q18 19 22 12"
             stroke="#3b82f6" strokeWidth="2.5" strokeLinecap="round" />
         </svg>
         <span className={styles.title}>РекаСхема</span>
+        {/* Шеврон — только на мобильных */}
+        <span className={styles.toggleBtn} aria-hidden="true">
+          <ChevronIcon up={!isOpen} />
+        </span>
       </div>
 
       {/* Scrollable content */}
-      <div className={styles.content}>
+      <div className={`${styles.content} ${isOpen ? '' : styles.panelHidden}`}>
 
         {/* ── Формат листа ── */}
         <section className={styles.section}>
@@ -220,7 +251,7 @@ export function Toolbar({
       </div>{/* end .content */}
 
       {/* Footer — действия */}
-      <div className={styles.footer}>
+      <div className={`${styles.footer} ${isOpen ? '' : styles.panelHidden}`}>
         <button className={styles.exportBtn} onClick={onExportPng}>
           Экспорт PNG
         </button>

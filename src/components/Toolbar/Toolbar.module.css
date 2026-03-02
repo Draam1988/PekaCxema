@@ -297,6 +297,18 @@
   background: #7f1d1d;
 }
 
+/* ─── Toggle chevron (desktop: hidden) ────────────────────────────────────── */
+
+.toggleBtn {
+  display: none;
+}
+
+/* ─── Hidden panel sections ───────────────────────────────────────────────── */
+
+.panelHidden {
+  display: none !important;
+}
+
 /* ─── Mobile ──────────────────────────────────────────────────────────────── */
 
 @media (max-width: 768px) {
@@ -310,5 +322,29 @@
     flex-direction: column;
   }
 
-  /* символы — вертикальный список, на мобильном без изменений */
+  /* Когда панель свёрнута — sidebar занимает только высоту хедера */
+  .sidebar:has(.panelHidden) {
+    max-height: none;
+  }
+
+  /* Шеврон виден на мобильных, прижат к правому краю хедера */
+  .toggleBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+    color: #64748b;
+    pointer-events: none; /* клик обрабатывает весь header */
+    flex-shrink: 0;
+  }
+
+  /* Хедер становится кликабельным — показываем pointer */
+  .header {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .header:hover .toggleBtn {
+    color: #94a3b8;
+  }
 }
