@@ -7,7 +7,15 @@ import { dirname, resolve } from 'path'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 
+// GitHub Actions sets GITHUB_REPOSITORY as "owner/repo-name".
+// We extract the repo name to use as base path for GitHub Pages.
+// Local dev uses '/' (no base prefix).
+const base = process.env.GITHUB_REPOSITORY
+  ? `/${process.env.GITHUB_REPOSITORY.split('/')[1]}/`
+  : '/'
+
 export default defineConfig({
+  base,
   plugins: [
     react(),
     VitePWA({
@@ -21,7 +29,7 @@ export default defineConfig({
         background_color: '#ffffff',
         display: 'standalone',
         orientation: 'any',
-        start_url: '/',
+        start_url: base,
         icons: [
           {
             src: 'icons/icon-192.png',
