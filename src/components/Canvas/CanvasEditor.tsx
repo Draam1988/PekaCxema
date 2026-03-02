@@ -1,5 +1,5 @@
 import { useRef, useEffect, useState } from 'react'
-import { Stage, Layer, Rect } from 'react-konva'
+import { Stage, Layer, Rect, Transformer } from 'react-konva'
 import type Konva from 'konva'
 import type { AppState, CanvasElement, ElementType, SymbolElement } from '@/types'
 import { PAGE_FORMATS, STAGE_DEFAULTS } from '@/constants'
@@ -27,6 +27,7 @@ export function CanvasEditor({
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const stageRef     = useRef<Konva.Stage>(null)
+  const trRef        = useRef<Konva.Transformer>(null)
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 })
   const initialCentered = useRef(false)
 
@@ -61,48 +62,58 @@ export function CanvasEditor({
     initialCentered.current = true
   }, [containerSize, state.activeFormat, onSetStageTransform])
 
-  // ── Зум колёсиком к курсору ─────────────────────────────────────────────────
+  // ── Transformer: прикрепляем к выделенному узлу ─────────────────────────────
 
-  const handleWheel = (e: Konva.KonvaEventObject<WheelEvent>) => {
-    e.evt.preventDefault()
+  useEffect(() => {
+    const tr    = trRef.current
     const stage = stageRef.current
-    if (!stage) return
+    if (!tr) return
 
-    const pointer = stage.getPointerPosition()
-    if (!pointer) return
-
-    const direction = e.evt.deltaY < 0 ? 1 : -1
-    const oldScale  = state.stageScale
-    const newScale  = Math.max(
-      STAGE_DEFAULTS.minScale,
-      Math.min(STAGE_DEFAULTS.maxScale, oldScale * (1 + direction * 0.12)),
-    )
-
-    const mousePointTo = {
-      x: (pointer.x - stage.x()) / oldScale,
-      y: (pointer.y - stage.y()) / oldScale,
+    if (state.selectedId && stage) {
+      const node = stage.findOne(`#${state.selectedId}`)
+      if (node) {
+        tr.nodes([node])
+      } else {
+        tr.nodes([])
+      }
+    } else {
+      tr.nodes([])
     }
+    tr.getLayer()?.batchDraw()
+  }, [state.selectedId])
 
+  // ── Зум кнопками (колесо отключено) ────────────────────────────────────────
+
+  const handleZoom = (factor: number) => {
+    const oldScale = state.stageScale
+    const newScale = Math.max(
+      STAGE_DEFAULTS.minScale,
+      Math.min(STAGE_DEFAULTS.maxScale, oldScale * factor),
+    )
+    // Зум относительно центра видимой области
+    const cx = containerSize.width  / 2
+    const cy = containerSize.height / 2
+    const pointTo = {
+      x: (cx - state.stageX) / oldScale,
+      y: (cy - state.stageY) / oldScale,
+    }
     onSetStageTransform(
       newScale,
-      pointer.x - mousePointTo.x * newScale,
-      pointer.y - mousePointTo.y * newScale,
+      cx - pointTo.x * newScale,
+      cy - pointTo.y * newScale,
     )
   }
 
-  // ── Панорама только по пустому фону ────────────────────────────────────────
-  // Включаем draggable на Stage только когда mousedown на самом Stage (не на символе)
+  // ── Панорама только по пустому фону ─────────────────────────────────────────
 
   const handleMouseDown = (e: Konva.KonvaEventObject<MouseEvent>) => {
     stageRef.current?.draggable(e.target === stageRef.current)
   }
 
   const handleDragEnd = (e: Konva.KonvaEventObject<DragEvent>) => {
-    // Срабатывает и для Stage и для дочерних элементов.
-    // Нас интересует только перемещение Stage.
     if (e.target === stageRef.current) {
       onSetStageTransform(state.stageScale, e.target.x(), e.target.y())
-      stageRef.current?.draggable(false)  // сброс до следующего mousedown
+      stageRef.current?.draggable(false)
     }
   }
 
@@ -129,7 +140,6 @@ export function CanvasEditor({
     const stage = stageRef.current
     if (!stage) return
 
-    // Пересчитываем экранные координаты → координаты канваса
     const box = stage.container().getBoundingClientRect()
     const x   = (e.clientX - box.left  - stage.x()) / stage.scaleX()
     const y   = (e.clientY - box.top   - stage.y()) / stage.scaleY()
@@ -151,6 +161,8 @@ export function CanvasEditor({
   const formatInfo = state.activeFormat !== 'free'
     ? PAGE_FORMATS.find(f => f.format === state.activeFormat)
     : null
+
+  const zoomPct = Math.round(state.stageScale * 100)
 
   // ── Render ──────────────────────────────────────────────────────────────────
 
@@ -175,14 +187,12 @@ export function CanvasEditor({
         y={state.stageY}
         onMouseDown={handleMouseDown}
         onDragEnd={handleDragEnd}
-        onWheel={handleWheel}
         onClick={handleStageClick}
         onTap={handleStageClick}
         style={{ cursor: state.activeTool === 'select' ? 'default' : 'crosshair' }}
       >
         {/* ── Слой артборда ── */}
         <Layer listening={false}>
-          {/* Фон вне листа (под артбордом) */}
           <Rect
             x={-state.stageX / state.stageScale - 10000}
             y={-state.stageY / state.stageScale - 10000}
@@ -190,7 +200,6 @@ export function CanvasEditor({
             height={20000 + containerSize.height / state.stageScale}
             fill="#b8c6d4"
           />
-          {/* Белый лист */}
           {formatInfo && (
             <Rect
               x={0}
@@ -213,7 +222,6 @@ export function CanvasEditor({
                 <SymbolNode
                   key={el.id}
                   element={el}
-                  isSelected={el.id === state.selectedId}
                   activeTool={state.activeTool}
                   onSelect={() => onSelectElement(el.id)}
                   onUpdate={updated => onUpdateElement(updated)}
@@ -222,8 +230,42 @@ export function CanvasEditor({
             }
             return null  // стрелки и берег — этапы 5 и 6
           })}
+
+          {/* Transformer — управляет масштабом и поворотом выделенного символа */}
+          <Transformer
+            ref={trRef}
+            keepRatio={true}
+            rotateEnabled={true}
+            enabledAnchors={[
+              'top-left', 'top-right', 'bottom-left', 'bottom-right',
+            ]}
+            boundBoxFunc={(oldBox, newBox) =>
+              newBox.width < 16 || newBox.height < 16 ? oldBox : newBox
+            }
+            anchorSize={10}
+            anchorCornerRadius={3}
+            borderStroke="#3b82f6"
+            borderStrokeWidth={1.5}
+            anchorStroke="#3b82f6"
+            anchorFill="white"
+          />
         </Layer>
       </Stage>
+
+      {/* ── Кнопки масштаба ── */}
+      <div className={styles.zoomControls}>
+        <button
+          className={styles.zoomBtn}
+          onClick={() => handleZoom(1 / 1.25)}
+          title="Уменьшить"
+        >−</button>
+        <span className={styles.zoomLabel}>{zoomPct}%</span>
+        <button
+          className={styles.zoomBtn}
+          onClick={() => handleZoom(1.25)}
+          title="Увеличить"
+        >+</button>
+      </div>
     </div>
   )
 }
