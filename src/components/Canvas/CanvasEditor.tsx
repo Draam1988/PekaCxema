@@ -30,7 +30,7 @@ interface DrawState {
   cursorPos: { x: number; y: number } | null
 }
 
-// ─── Helper ───────────────────────────────────────────────────────────────────
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function getCanvasPos(stage: Konva.Stage): { x: number; y: number } {
   const pos = stage.getPointerPosition()!
@@ -39,6 +39,9 @@ function getCanvasPos(stage: Konva.Stage): { x: number; y: number } {
     y: (pos.y - stage.y()) / stage.scaleY(),
   }
 }
+
+// Minimum distance (canvas px) between sampled points in freehand drawing
+const MIN_DRAW_DIST = 8
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -56,9 +59,15 @@ export function CanvasEditor({
   const initialCentered = useRef(false)
   const [drawing, setDrawing] = useState<DrawState | null>(null)
 
-  // Ref for the latest drawing value — needed in dblclick handler to avoid stale closure
-  const drawingRef = useRef<DrawState | null>(null)
-  drawingRef.current = drawing
+  // Refs that are always current — used inside window-level event callbacks
+  const drawingRef          = useRef<DrawState | null>(null)
+  const isArrowDragging     = useRef(false)
+  const onAddElementRef     = useRef(onAddElement)
+  const activeArrowColorRef = useRef(state.activeArrowColor)
+
+  drawingRef.current          = drawing
+  onAddElementRef.current     = onAddElement
+  activeArrowColorRef.current = state.activeArrowColor
 
   // ── ResizeObserver ──────────────────────────────────────────────────────────
 
@@ -91,7 +100,7 @@ export function CanvasEditor({
     initialCentered.current = true
   }, [containerSize, state.activeFormat, onSetStageTransform])
 
-  // ── Transformer: прикрепляем только к символу ──────────────────────────────
+  // ── Transformer: только для символов ────────────────────────────────────────
 
   useEffect(() => {
     const tr    = trRef.current
@@ -101,30 +110,53 @@ export function CanvasEditor({
     const selectedEl = state.elements.find(el => el.id === state.selectedId)
     if (state.selectedId && stage && selectedEl?.kind === 'symbol') {
       const node = stage.findOne(`#${state.selectedId}`)
-      if (node) {
-        tr.nodes([node])
-      } else {
-        tr.nodes([])
-      }
+      if (node) { tr.nodes([node]) } else { tr.nodes([]) }
     } else {
       tr.nodes([])
     }
     tr.getLayer()?.batchDraw()
   }, [state.selectedId, state.elements])
 
-  // ── ESC отменяет текущий рисунок ─────────────────────────────────────────────
+  // ── Глобальный mouseup + ESC ─────────────────────────────────────────────────
+  // Обрабатываем финализацию стрелки даже если мышь была отпущена вне Stage
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setDrawing(null)
+    const finaliseArrow = () => {
+      if (!isArrowDragging.current) return
+      isArrowDragging.current = false
+      const cur = drawingRef.current
+      setDrawing(null)
+      if (cur && cur.points.length >= 4) {
+        onAddElementRef.current({
+          id:     crypto.randomUUID(),
+          kind:   'arrow',
+          x:      0,
+          y:      0,
+          points: cur.points,
+          color:  activeArrowColorRef.current,
+        } satisfies ArrowElement)
+      }
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        isArrowDragging.current = false
+        setDrawing(null)
+      }
+    }
+
+    window.addEventListener('mouseup',  finaliseArrow)
+    window.addEventListener('keydown',  onKey)
+    return () => {
+      window.removeEventListener('mouseup',  finaliseArrow)
+      window.removeEventListener('keydown',  onKey)
+    }
   }, [])
 
   // ── Смена инструмента сбрасывает рисунок ────────────────────────────────────
 
   useEffect(() => {
+    isArrowDragging.current = false
     setDrawing(null)
   }, [state.activeTool])
 
@@ -142,20 +174,26 @@ export function CanvasEditor({
       x: (cx - state.stageX) / oldScale,
       y: (cy - state.stageY) / oldScale,
     }
-    onSetStageTransform(
-      newScale,
-      cx - pointTo.x * newScale,
-      cy - pointTo.y * newScale,
-    )
+    onSetStageTransform(newScale, cx - pointTo.x * newScale, cy - pointTo.y * newScale)
   }
 
-  // ── Панорама только в режиме select ─────────────────────────────────────────
+  // ── MouseDown ────────────────────────────────────────────────────────────────
 
   const handleMouseDown = (e: Konva.KonvaEventObject<MouseEvent>) => {
-    if (state.activeTool !== 'select') {
+    if (state.activeTool === 'arrow') {
+      stageRef.current?.draggable(false)
+      const stage = stageRef.current
+      if (!stage) return
+      const pos = getCanvasPos(stage)
+      isArrowDragging.current = true
+      setDrawing({ points: [pos.x, pos.y], cursorPos: null })
+      return
+    }
+    if (state.activeTool === 'shoreline') {
       stageRef.current?.draggable(false)
       return
     }
+    // select mode — pan only on background
     stageRef.current?.draggable(e.target === stageRef.current)
   }
 
@@ -166,70 +204,74 @@ export function CanvasEditor({
     }
   }
 
-  // ── Клик: выделение или добавление точки ────────────────────────────────────
+  // ── MouseMove: freehand sampling (arrow) / cursor preview (shoreline) ────────
+
+  const handleStageMouseMove = () => {
+    const stage = stageRef.current
+    if (!stage) return
+    const pos = getCanvasPos(stage)
+
+    // Arrow freehand — sample point if moved far enough
+    if (state.activeTool === 'arrow' && isArrowDragging.current) {
+      setDrawing(prev => {
+        if (!prev) return null
+        const pts = prev.points
+        const dx  = pos.x - pts[pts.length - 2]
+        const dy  = pos.y - pts[pts.length - 1]
+        if (dx * dx + dy * dy < MIN_DRAW_DIST * MIN_DRAW_DIST) return prev
+        return { ...prev, points: [...pts, pos.x, pos.y] }
+      })
+      return
+    }
+
+    // Shoreline click-based — only update cursor for preview
+    if (drawingRef.current) {
+      setDrawing(prev => prev ? { ...prev, cursorPos: pos } : null)
+    }
+  }
+
+  const handleStageMouseLeave = () => {
+    setDrawing(prev => prev ? { ...prev, cursorPos: null } : null)
+  }
+
+  // ── Click: deselect (select) or add shoreline point ──────────────────────────
 
   const handleStageClick = (e: Konva.KonvaEventObject<MouseEvent>) => {
     if (state.activeTool === 'select') {
       if (e.target === stageRef.current) onSelectElement(null)
       return
     }
-    const stage = stageRef.current
-    if (!stage) return
-    const pos = getCanvasPos(stage)
-    setDrawing(prev => ({
-      points:    prev ? [...prev.points, pos.x, pos.y] : [pos.x, pos.y],
-      cursorPos: prev?.cursorPos ?? null,
-    }))
+    if (state.activeTool === 'shoreline') {
+      const stage = stageRef.current
+      if (!stage) return
+      const pos = getCanvasPos(stage)
+      setDrawing(prev => ({
+        points:    prev ? [...prev.points, pos.x, pos.y] : [pos.x, pos.y],
+        cursorPos: prev?.cursorPos ?? null,
+      }))
+    }
+    // arrow: handled via mousedown / mousemove / window mouseup
   }
 
-  // ── Двойной клик: завершить линию ───────────────────────────────────────────
+  // ── DblClick: finalise shoreline ─────────────────────────────────────────────
 
   const handleStageDblClick = () => {
+    if (state.activeTool !== 'shoreline') return
     const current = drawingRef.current
     if (!current) return
 
-    // dblclick fires after two click events; last click added a duplicate point — remove it
-    const pts = current.points.slice(0, -2)
-    if (pts.length < 4) {
-      setDrawing(null)
-      return
-    }
-
-    const newEl: CanvasElement =
-      state.activeTool === 'arrow'
-        ? ({
-            id:     crypto.randomUUID(),
-            kind:   'arrow',
-            x:      0,
-            y:      0,
-            points: pts,
-            color:  state.activeArrowColor,
-          } satisfies ArrowElement)
-        : ({
-            id:        crypto.randomUUID(),
-            kind:      'shoreline',
-            x:         0,
-            y:         0,
-            points:    pts,
-            shoreType: state.activeShorelineType,
-          } satisfies ShorelineElement)
+    const pts = current.points.slice(0, -2)   // remove duplicate last point
+    if (pts.length < 4) { setDrawing(null); return }
 
     setDrawing(null)
-    onAddElement(newEl)
-  }
-
-  // ── Движение мыши: preview ──────────────────────────────────────────────────
-
-  const handleStageMouseMove = () => {
-    if (!drawingRef.current) return
-    const stage = stageRef.current
-    if (!stage) return
-    const pos = getCanvasPos(stage)
-    setDrawing(prev => prev ? { ...prev, cursorPos: pos } : null)
-  }
-
-  const handleStageMouseLeave = () => {
-    setDrawing(prev => prev ? { ...prev, cursorPos: null } : null)
+    onAddElement({
+      id:        crypto.randomUUID(),
+      kind:      'shoreline',
+      x:         0,
+      y:         0,
+      points:    pts,
+      shoreType: state.activeShorelineType,
+    } satisfies ShorelineElement)
   }
 
   // ── HTML5 drop из тулбара ───────────────────────────────────────────────────
@@ -243,43 +285,29 @@ export function CanvasEditor({
     e.preventDefault()
     const type = e.dataTransfer.getData('text/plain') as ElementType
     if (!type) return
-
     const stage = stageRef.current
     if (!stage) return
-
     const box = stage.container().getBoundingClientRect()
     const x   = (e.clientX - box.left  - stage.x()) / stage.scaleX()
     const y   = (e.clientY - box.top   - stage.y()) / stage.scaleY()
-
-    const newEl: SymbolElement = {
-      id:       crypto.randomUUID(),
-      kind:     'symbol',
-      type,
-      x,
-      y,
-      rotation: 0,
-      scale:    1,
-    }
-    onAddElement(newEl)
+    onAddElement({
+      id: crypto.randomUUID(), kind: 'symbol', type, x, y, rotation: 0, scale: 1,
+    } satisfies SymbolElement)
   }
 
-  // ── Артборд ─────────────────────────────────────────────────────────────────
+  // ── Derived ──────────────────────────────────────────────────────────────────
 
   const formatInfo = state.activeFormat !== 'free'
     ? PAGE_FORMATS.find(f => f.format === state.activeFormat)
     : null
 
-  // ── Preview ──────────────────────────────────────────────────────────────────
-
   const previewColor = state.activeTool === 'arrow'
     ? ARROW_COLOR_HEX[state.activeArrowColor]
     : SHORELINE_COLOR[state.activeShorelineType]
 
-  const previewPoints = drawing
-    ? [
-        ...drawing.points,
-        ...(drawing.cursorPos ? [drawing.cursorPos.x, drawing.cursorPos.y] : []),
-      ]
+  // Shoreline preview includes cursor position; arrow preview uses raw sampled pts
+  const shorelinePreviewPts = drawing
+    ? [...drawing.points, ...(drawing.cursorPos ? [drawing.cursorPos.x, drawing.cursorPos.y] : [])]
     : []
 
   const zoomPct = Math.round(state.stageScale * 100)
@@ -325,8 +353,7 @@ export function CanvasEditor({
           />
           {formatInfo && (
             <Rect
-              x={0}
-              y={0}
+              x={0} y={0}
               width={formatInfo.width}
               height={formatInfo.height}
               fill="#fdf8f0"
@@ -376,10 +403,24 @@ export function CanvasEditor({
             return null
           })}
 
-          {/* ── Dashed preview while drawing ── */}
-          {drawing && previewPoints.length >= 4 && (
+          {/* ── Arrow freehand preview — solid coloured line as you draw ── */}
+          {drawing && state.activeTool === 'arrow' && drawing.points.length >= 4 && (
             <Line
-              points={previewPoints}
+              points={drawing.points}
+              stroke={previewColor}
+              strokeWidth={3}
+              lineCap="round"
+              lineJoin="round"
+              tension={0.3}
+              listening={false}
+              opacity={0.75}
+            />
+          )}
+
+          {/* ── Shoreline click preview — dashed line to cursor ── */}
+          {drawing && state.activeTool === 'shoreline' && shorelinePreviewPts.length >= 4 && (
+            <Line
+              points={shorelinePreviewPts}
               stroke={previewColor}
               strokeWidth={2.5}
               dash={[8, 5]}
@@ -395,9 +436,7 @@ export function CanvasEditor({
             ref={trRef}
             keepRatio={true}
             rotateEnabled={true}
-            enabledAnchors={[
-              'top-left', 'top-right', 'bottom-left', 'bottom-right',
-            ]}
+            enabledAnchors={['top-left', 'top-right', 'bottom-left', 'bottom-right']}
             boundBoxFunc={(oldBox, newBox) =>
               newBox.width < 16 || newBox.height < 16 ? oldBox : newBox
             }
@@ -413,17 +452,9 @@ export function CanvasEditor({
 
       {/* ── Кнопки масштаба ── */}
       <div className={styles.zoomControls}>
-        <button
-          className={styles.zoomBtn}
-          onClick={() => handleZoom(1 / 1.25)}
-          title="Уменьшить"
-        >−</button>
+        <button className={styles.zoomBtn} onClick={() => handleZoom(1 / 1.25)} title="Уменьшить">−</button>
         <span className={styles.zoomLabel}>{zoomPct}%</span>
-        <button
-          className={styles.zoomBtn}
-          onClick={() => handleZoom(1.25)}
-          title="Увеличить"
-        >+</button>
+        <button className={styles.zoomBtn} onClick={() => handleZoom(1.25)} title="Увеличить">+</button>
       </div>
     </div>
   )

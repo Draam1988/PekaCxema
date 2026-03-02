@@ -193,14 +193,14 @@ export function getSymbolSvg(type: ElementType, size: number): string {
 
     case 'gate_red':
       return `${open}
-        <circle cx="9"  cy="20" r="6" fill="${RED}"/>
-        <circle cx="31" cy="20" r="6" fill="${RED}"/>
+        <circle cx="5"  cy="20" r="5" fill="${RED}"/>
+        <circle cx="35" cy="20" r="5" fill="${RED}"/>
       ${close}`
 
     case 'gate_green':
       return `${open}
-        <circle cx="9"  cy="20" r="6" fill="#2d7a3a"/>
-        <circle cx="31" cy="20" r="6" fill="#2d7a3a"/>
+        <circle cx="5"  cy="20" r="5" fill="#2d7a3a"/>
+        <circle cx="35" cy="20" r="5" fill="#2d7a3a"/>
       ${close}`
 
     default: {
