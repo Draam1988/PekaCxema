@@ -59,7 +59,20 @@ export function SymbolNode({ element, isSelected, activeTool, onSelect, onUpdate
         />
       )}
 
-      {/* Иконка */}
+      {/* Заглушка видна сразу; пропадает когда image загрузится */}
+      {!image && (
+        <Rect
+          x={-half}
+          y={-half}
+          width={size}
+          height={size}
+          fill="rgba(44,36,22,0.12)"
+          cornerRadius={6}
+          listening={false}
+        />
+      )}
+
+      {/* SVG-иконка */}
       {image && (
         <Image
           image={image}
@@ -71,7 +84,7 @@ export function SymbolNode({ element, isSelected, activeTool, onSelect, onUpdate
         />
       )}
 
-      {/* Прозрачная зона клика (нужна пока image не загружена) */}
+      {/* Всегда-видимая зона клика/перетаскивания */}
       <Rect
         x={-half}
         y={-half}

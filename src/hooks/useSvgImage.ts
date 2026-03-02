@@ -16,15 +16,27 @@ export function useSvgImage(type: ElementType, size: number): HTMLImageElement |
       return
     }
 
-    const markup = renderToStaticMarkup(createElement(SymbolIcon, { type, size }))
-    const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`
+    let blobUrl = ''
+    try {
+      const markup = renderToStaticMarkup(createElement(SymbolIcon, { type, size }))
+      const blob   = new Blob([markup], { type: 'image/svg+xml' })
+      blobUrl      = URL.createObjectURL(blob)
+    } catch (err) {
+      console.error('[useSvgImage] SVG serialization failed for', type, err)
+      return
+    }
 
     const img = new window.Image(size, size)
     img.onload = () => {
+      URL.revokeObjectURL(blobUrl)
       cache.set(key, img)
       setImage(img)
     }
-    img.src = dataUrl
+    img.onerror = () => {
+      URL.revokeObjectURL(blobUrl)
+      console.error('[useSvgImage] Image load failed for', type)
+    }
+    img.src = blobUrl
   }, [key, type, size])
 
   return image

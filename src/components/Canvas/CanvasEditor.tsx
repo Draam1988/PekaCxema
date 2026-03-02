@@ -123,7 +123,7 @@ export function CanvasEditor({
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault()
-    const type = e.dataTransfer.getData('elementType') as ElementType
+    const type = e.dataTransfer.getData('text/plain') as ElementType
     if (!type) return
 
     const stage = stageRef.current

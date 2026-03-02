@@ -36,7 +36,8 @@ function ShorelineToolIcon() {
 // ─── DragStart handler ────────────────────────────────────────────────────────
 
 function handleDragStart(e: React.DragEvent<HTMLDivElement>, type: ElementType) {
-  e.dataTransfer.setData('elementType', type)
+  // 'text/plain' — самый совместимый формат; нестандартные ключи могут игнорироваться браузером
+  e.dataTransfer.setData('text/plain', type)
   e.dataTransfer.effectAllowed = 'copy'
 }
 
